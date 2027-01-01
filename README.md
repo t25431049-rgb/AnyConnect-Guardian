@@ -2,13 +2,19 @@
 
 **Windows x64 · Cisco Secure Client 5.1 · English / 简体中文**
 
-**Reinstalled AnyConnect and still thinking about resetting Windows?** Try AnyConnect Guardian first. If a few local settings are missing or damaged, repairing them may be your best option for keeping the rest of your system intact.
+[Windows portable ZIP v3.0.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases/download/v3.0.0/AnyConnect-Guardian-v3.0.0-win-x64.zip) · [SHA-256](https://github.com/t25431049-rgb/AnyConnect-Guardian/blob/v3.0.0/dist/SHA256SUMS.txt) · [中文说明](README.zh-CN.md)
 
-Start with Deep repair to inspect your installation without changing Cisco settings. AnyConnect Guardian helps Windows users prevent idle sleep during Cisco AnyConnect sessions, investigate disconnects and recover selected registry settings. It can save an encrypted backup after the first successful connection with each new client version.
+**Keep AnyConnect Guardian handy and back up while your VPN works.** Connect with AnyConnect, check that you can reach your usual campus or work resources, then select **Save backup**. If your VPN suddenly stops working, run **Deep repair**. If you find settings you can restore, disconnect the VPN, select **One-click restore** and review the changes from your latest compatible backup before confirming.
+
+To avoid missing a backup after a Cisco client upgrade, enable [automatic backups](#optional-backup-after-updates). The first successful connection that passes the checks on each new version creates a new encrypted backup. Older backups stay available, and Guardian can be closed.
+
+**First time using Guardian and your VPN is already down?** Even without a backup, you can run diagnostics and try **Smart repair**. It can restore up to five missing registry values verified against local installation records. Existing values stay unchanged.
+
+**Reinstalled AnyConnect and still thinking about resetting Windows?** Try Guardian first. If a few local settings are missing or damaged, repairing them may be your best option for keeping the rest of your system intact.
+
+Guardian also helps prevent idle sleep during VPN sessions and records connection status to help diagnose disconnects.
 
 Independent project. No affiliation with or endorsement by Cisco. The Cisco client is installed separately.
-
-[Windows portable ZIP v3.0.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases/download/v3.0.0/AnyConnect-Guardian-v3.0.0-win-x64.zip) · [SHA-256](https://github.com/t25431049-rgb/AnyConnect-Guardian/blob/v3.0.0/dist/SHA256SUMS.txt) · [中文说明](README.zh-CN.md)
 
 ![English dashboard using sample data](docs/en.png)
 
