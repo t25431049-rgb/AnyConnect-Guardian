@@ -10,7 +10,9 @@ internal sealed class Plan {
     internal readonly Live Now;
     internal readonly Snapshot Target;
     internal int Diff, Eligible;
-    internal Plan(Live s,Snapshot b){
+    internal readonly RepairMode Kind;
+    internal Plan(Live s,Snapshot b,RepairMode kind=RepairMode.Selected){
+        Kind=kind;
         Now=s;Target=b;
         if(b==null)return;
         for(int i=0;i<Config.Count;i++){
@@ -25,6 +27,8 @@ internal sealed class Plan {
         var s=Now;var b=Target;
         if(i<0||i>=Config.Count||b==null||!Includes(b.Mask,i))return Lang.T("不在恢复范围内","Outside restore scope");
         if(s.Values[i]=="!")return Lang.T("无法读取原值","Cannot read previous value");
+        if(Kind==RepairMode.Smart&&(i>=Config.Start||!Config.Missing(s.Values[i])||b.Undo))
+            return Lang.T("智能修复仅补齐已核实的缺失值","Smart repair fills only verified missing values");
         if(i==Config.Start && (!Config.AllowedUndo(i,s.Values[i],s.Fields[i])||s.ScmStart!=s.Values[i]))return Lang.T("服务启动值损坏或与服务管理器不一致","Invalid service start setting or Service Control Manager mismatch");
         if(b.Undo){
             if(!Config.AllowedUndo(i,b.Values[i],s.Fields[i]))return Lang.T("不允许写回未知旧路径或异常旧值","Unknown paths and abnormal values cannot be restored");
@@ -39,7 +43,8 @@ internal sealed class Plan {
             if(Diff==0)return Lang.T("可恢复项与所选备份一致，无需写入。","Restorable values match this backup. Nothing to write.");
             if(Now.Block!="")return Now.Block;
             if(Eligible==0)return Lang.T("差异超出安全写入范围。请查看注册表明细。","Differences are outside the allowed scope. Review the Registry tab.");
-            if(!Now.AdapterKnown || !Now.Offline)return Lang.T("请先在 Cisco 客户端主动断开 VPN，等待网卡离线后重新自检。","Disconnect Cisco VPN and wait for the adapter to go offline, then run checks again.");
+            if(Kind!=RepairMode.Selected&&!Now.AdapterExists)return Lang.T("未检测到虚拟网卡，请先查看深度修复。","Adapter not found. Open Deep repair first.");
+            if(!Now.AdapterKnown || !Now.Offline || Now.Address)return Lang.T("请先在 Cisco 客户端主动断开 VPN，等待网卡离线后重新自检。","Disconnect Cisco VPN and wait for the adapter to go offline, then run checks again.");
             return "";
         }
     }
@@ -49,7 +54,15 @@ internal sealed class Plan {
     }
     internal string Details(int mask){
         var sb=new StringBuilder();
-        sb.AppendLine(Target.ToString()).AppendLine();
+        if(Kind==RepairMode.Smart){
+            sb.AppendLine(Recovery.Title(Kind));
+            sb.AppendLine(Lang.T("依据本机已签名的程序与 Windows Installer 记录。仅补齐下列缺失值。","Based on signed local files and Windows Installer records. Only the missing values below will be added."));
+        }else{
+            if(Kind==RepairMode.Quick)sb.AppendLine(Recovery.Title(Kind));
+            sb.AppendLine(Target.ToString());
+            if(Kind==RepairMode.Quick&&Diff!=Eligible)sb.AppendLine(Lang.T("部分差异超出安全范围，已跳过。","Some differences have been excluded for safety."));
+        }
+        sb.AppendLine();
         for(int i=0;i<Config.Count;i++)if(Includes(mask,i)){
             sb.AppendLine(Describe(i));
             sb.AppendLine(Now.Fields[i].Address);
@@ -64,11 +77,11 @@ internal sealed class Plan {
     }
     internal string Fingerprint(int mask){
         string data=String.Join("/",Now.Values.Select(Config.Hash));
-        return Config.Hash(Convert.ToBase64String(Target.Encode())+"|"+Now.Machine+"|"+Now.Binary+"|"+data+"|"+Now.ScmStart+"|"+mask);
+        return Config.Hash(Kind+"|"+Convert.ToBase64String(Target.Encode())+"|"+Now.Machine+"|"+Now.Binary+"|"+data+"|"+Now.ScmStart+"|"+mask);
     }
     internal void Check(int mask,string fingerprint){
         Config.Need(Gate=="",Gate);
-        Config.Need(mask>0 && (mask&Eligible)==mask,Lang.T("选择的项目已变更，请重新自检。","Your selection has changed. Run checks again."));
+        Config.Need(mask>0 && (mask&Eligible)==mask && (Kind==RepairMode.Selected||mask==Eligible),Lang.T("选择的项目已变更，请重新自检。","Your selection has changed. Run checks again."));
         Config.Need(Fingerprint(mask)==fingerprint,Lang.T("预览后的数据有变化，未执行。请重新自检。","Data changed since the preview. No changes made. Run checks again."));
     }
     static void Verify(int i,Field f,string expected){

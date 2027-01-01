@@ -8,7 +8,7 @@ $exe=[Security.SecurityElement]::Escape((Join-Path $env:SystemRoot 'System32\Win
 $ps1=[Security.SecurityElement]::Escape((Get-Item -LiteralPath (Join-Path $PSScriptRoot 'EventBackup.ps1')).FullName)
 $xml=@"
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>AnyConnect Guardian • Back up a new VPN version after Cisco event 2039. AnyConnect 守护者在新版首次连接后加密备份一次。</Description></RegistrationInfo>
+  <RegistrationInfo><Version>3.0.0.0</Version><Description>AnyConnect Guardian • Back up a new VPN version after Cisco event 2039. AnyConnect 守护者在新版首次连接后加密备份一次。</Description></RegistrationInfo>
   <Triggers><EventTrigger>
     <Enabled>true</Enabled>
     <Subscription>&lt;QueryList&gt;&lt;Query Id="0" Path="Cisco Secure Client - AnyConnect VPN"&gt;&lt;Select Path="Cisco Secure Client - AnyConnect VPN"&gt;*[System[EventID=2039]]&lt;/Select&gt;&lt;/Query&gt;&lt;/QueryList&gt;</Subscription>

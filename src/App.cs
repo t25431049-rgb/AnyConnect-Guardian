@@ -12,22 +12,23 @@ using System.Reflection;
 [assembly: AssemblyTitle("AnyConnect Guardian")]
 [assembly: AssemblyProduct("AnyConnect Guardian")]
 [assembly: AssemblyDescription("Independent Windows utility for Cisco AnyConnect and Secure Client 5.1. Prevent idle sleep, diagnose connections and back up selected registry settings.")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 namespace AcRescue {
 internal static class App {
     internal static string Name {get{return Lang.T("AnyConnect 守护者","AnyConnect Guardian");}}
+    internal static readonly Version Version=typeof(App).Assembly.GetName().Version;
     internal static bool RestartLanguage;
     internal const string TestURL="http://www.msftconnecttest.com/connecttest.txt";
     internal static void Error(Exception ex){MessageBox.Show(ex.Message,Name,MessageBoxButtons.OK,MessageBoxIcon.Warning);}
-    internal static int Confirm(string id,int mask,string digest){
+    internal static int Confirm(string id,int mask,string digest,RepairMode mode=RepairMode.Selected){
         Config.Need(Config.Admin,Lang.T("未取得管理员权限。未执行恢复。","Administrator rights were not granted. Nothing was restored."));
         using(var gate=new Mutex(false,@"Local\CampusVPNRescue.2")){
             try{Config.Need(gate.WaitOne(0),Lang.T("已有恢复窗口，请勿重复操作。","Another restore is already in progress."));}catch(AbandonedMutexException){}
             try{
-                var p=new Plan(Live.Capture(),Vault.Load(id)); p.Check(mask,digest);
+                var p=Recovery.Prepare(mode,id); p.Check(mask,digest);
                 if(MessageBox.Show(p.Details(mask),Lang.T("管理员确认  ·  写回 ","Administrator confirmation • Restore ")+Plan.Number(mask)+Lang.T(" 项"," values"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 2;
-                p=new Plan(Live.Capture(),Vault.Load(id));
+                p=Recovery.Prepare(mode,id);
                 var before=p.Apply(mask,digest);
                 MessageBox.Show(Lang.T("已写入 ","Verified ")+Plan.Number(mask)+Lang.T(" 项并通过回读。\r\n操作前快照 "," restored values.\r\nPre-restore snapshot ")+before.Created.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")+
                     Lang.T("\r\n\r\n请重新打开 Cisco 测试连接。若服务尚未运行，可在保存工作后重启电脑。","\r\n\r\nOpen Cisco to test the connection. If the service is still stopped, save your work and restart Windows."),Name,MessageBoxButtons.OK,MessageBoxIcon.Information);
@@ -42,6 +43,9 @@ internal static class App {
             if(args.Length==0){bool first;
                 using(var instance=new Mutex(false,@"Local\CampusVPNToolkit.UI",out first)){
                     if(!first){MessageBox.Show(Lang.T("程序已在运行。请双击托盘图标。","Already running. Double-click the tray icon."),Name);return 0;}
+                    // Only a normal, single-instance launch may move an existing backup task.
+                    // Language changes, restore elevation and preview builds never enter this path.
+                    BackupTask.OnLaunch();
                     do{
                         RestartLanguage=false;
                         using(var form=new Dashboard())Application.Run(form);
@@ -49,6 +53,9 @@ internal static class App {
                 }
                 return 0;}
             if(args.Length==4&&args[0]=="--restore")return Confirm(args[1],Int32.Parse(args[2]),args[3]);
+            if(args.Length==3&&(args[0]=="--quick"||args[0]=="--smart"))
+                return Confirm(null,Int32.Parse(args[1]),args[2],args[0]=="--quick"?RepairMode.Quick:RepairMode.Smart);
+            if(args.Length==2&&args[0]=="--start-agent")return RepairActions.StartAgent(args[1]);
             return 3;
         }catch(Exception ex){Error(ex);return 1;}
     }
@@ -120,7 +127,7 @@ internal sealed partial class Dashboard:Surface {
         var header=Block(this,0,0,988,76,Dark);
         At(header,new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},23,16,44,44);
         Caption(header,App.Name,82,9,460,34,23,White,true);
-        Caption(header,Lang.T("AnyConnect Guardian 2.1.0   ·   Cisco Secure Client 5.1","v2.1.0   ·   Cisco Secure Client 5.1   ·   Local diagnostics"),83,42,460,23,13,Color.FromArgb(181,208,221));
+        Caption(header,Lang.T("AnyConnect Guardian "+App.Version.ToString(3)+"   ·   Cisco Secure Client 5.1","v"+App.Version.ToString(3)+"   ·   Cisco Secure Client 5.1   ·   Local diagnostics"),83,42,460,23,13,Color.FromArgb(181,208,221));
         stamp=Caption(header,Lang.T("准备检查","Preparing"),562,18,144,40,14,White);
         stamp.TextAlign=ContentAlignment.MiddleRight;
         scan=ActionButton(header,Lang.T("重新自检","Run checks"),842,18,124,40,Color.FromArgb(40,73,100),White,async(o,e)=>await Scan());
@@ -167,14 +174,15 @@ internal sealed partial class Dashboard:Surface {
         table.SelectedIndexChanged+=(o,e)=>RowInfo();
         history=Document(pages[2],20,14,912,299);help=Document(pages[3],20,14,912,299);
         help.Text=Instructions();
-        var footer=Block(this,20,648,948,92,White);
+        var footer=Block(this,20,643,948,107,White);
         Caption(footer,Lang.T("恢复点","Backup"),18,12,74,35,15,Ink,true);
         box=At(footer,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Standard,Font=Face(15),DropDownWidth=U(436)},94,16,405,36);
         box.SelectedIndexChanged+=(o,e)=>{if(!busy&&d!=null)ShowResult();};
         ActionButton(footer,Lang.T("备份目录","Folder"),512,10,120,40,Paper,Ink,Folder);
         save=ActionButton(footer,Lang.T("新建备份","Save backup"),642,10,132,40,Color.FromArgb(224,244,241),Teal,SaveSnapshot);
         restore=ActionButton(footer,Lang.T("预览恢复","Preview restore"),784,10,148,40,Teal,White,Preview);
-        foot=Caption(footer,Lang.T("仅查看。没有确认不会更改注册表。","The registry stays unchanged until you confirm a restore."),18,53,912,30,13,Slate);
+        SetupRepairs(footer);
+        foot=Caption(footer,Lang.T("仅查看。没有确认不会更改注册表。","The registry stays unchanged until you confirm a restore."),18,54,416,44,13,Slate);
         SelectTab(ActivePage);Busy(true);
         if(autoScan)Shown+=async(o,e)=>await Scan();
     }
@@ -191,10 +199,13 @@ internal sealed partial class Dashboard:Surface {
         +Lang.T("断开时\r\n先点“重新自检”，看网络事件与注册表明细。若有门户提示，可打开联网检测页。正常返回 Microsoft Connect Test 表示该页可达，不保证 VPN 可用。切勿在 HTTP 页面输入密码。\r\n\r\n","Connection trouble\r\nRun checks and review Events. Test connection opens a Microsoft connectivity page. Microsoft Connect Test only confirms that the page is reachable. Never enter a password over HTTP.\r\n\r\n")
         +Lang.T("恢复时\r\n选择正常备份，主动断开 VPN，关闭 Cisco 窗口，等待安装或升级完成。点“预览恢复”并核对所选项，授权后再次确认。操作后请重新打开客户端验证。“操作前”只允许撤回当次涉及且符合安全限制的值，可能重新引入故障。\r\n\r\n","Restore\r\nSelect a healthy backup. Disconnect in Cisco and wait for installations to finish. Preview the changes, select values, approve elevation and confirm. Test the connection again. Undo is limited to eligible values from that operation. It can reintroduce a fault.\r\n\r\n")
         +Lang.T("保护范围\r\n可写回 5 个安装与界面值、1 个 Agent 启动方式。其他 17 项只做比对。不修复整个服务、驱动或注册表权限，不保存登录凭据，不改组织的 VPN 策略。报告仅含归类后的事件与配置摘要。\r\n\r\n","Scope\r\nFive installation and UI values and the Agent start mode can be restored. The other 17 checks are read-only. This tool cannot rebuild services, drivers or permissions. It does not store credentials or change VPN policies.\r\n\r\n")
+        +Lang.T("升级 Guardian\r\n退出旧版，把新版完整解压到固定目录，按普通权限打开。新版会检查已有任务并自动更新脚本路径。在“自动备份”中确认任务已指向新版，再移除旧目录。无需重新登记，已有快照原地保留。\r\n\r\n","Updating Guardian\r\nExit the old app, extract the complete release to a permanent folder and open it as a standard user. Guardian checks the existing task and updates its script path. Check Auto backup before removing the old folder. Your snapshots stay in place.\r\n\r\n")
+        +Lang.T("修复工具\r\n一键恢复会自动选择最新的兼容正常备份。智能修复无需备份，仅补回安装记录能证明的缺失值。深度修复可检查驱动、设备、服务和权限，并启动符合条件的已停止服务。请先主动断开 VPN，等更新完成。写入前会显示项目供你确认。\r\n\r\n","Repair tools\r\nOne-click restore selects the latest compatible healthy backup. Smart repair fills missing values verified by the installer without a backup. Deep repair checks drivers, devices, services and permissions and can start an eligible stopped service. Disconnect the VPN and wait for updates to finish. Review changes before approving them.\r\n\r\n")
         +Lang.T("本机备份目录\r\n","Backup folder\r\n")+Vault.Folder;
     }
     void Busy(bool state){
         language.Enabled=!state;busy=state;scan.Enabled=save.Enabled=restore.Enabled=export.Enabled=box.Enabled=!state;
+        quick.Enabled=smart.Enabled=deep.Enabled=!state;
         UseWaitCursor=state;
     }
     async Task Scan(){
@@ -241,7 +252,7 @@ internal sealed partial class Dashboard:Surface {
         }
         history.Text=d.History();history.Select(0,0);history.ScrollToCaret();
         foot.Text=b==null?Lang.T("请在 VPN 正常可用时创建第一份备份。","Create your first snapshot while the VPN is working normally."):plan.Gate==""?Lang.T("已发现可恢复差异。写入前会请求管理员确认，并保留操作前快照。","Changes found. Restore requires confirmation and saves a pre-restore snapshot."):plan.Gate;
-        if(b!=null && matched && plan.Diff==0)foot.Text=Lang.T("加密保存在当前电脑与账户下。仅查看不会修改系统，写入前会再次确认。","Backups are encrypted for this account and PC. You will be asked to confirm any changes.");
+        if(b!=null && matched && plan.Diff==0)foot.Text=Lang.T("备份已加密，写入前会再次确认。","Backups are encrypted. Changes require confirmation.");
         restore.Text=b!=null&&b.Undo?Lang.T("预览撤回","Preview undo"):Lang.T("预览恢复","Preview restore");
         table.BeginUpdate();table.Items.Clear();
         foreach(int i in Enumerable.Range(0,s.Fields.Length).OrderBy(i=>Config.Same(s.Values[i],b==null?s.Fields[i].Expected:b.Values[i])?1:0)){
@@ -296,10 +307,7 @@ internal sealed partial class Dashboard:Surface {
         try{
             string id=plan.Target.ID,digest=plan.Fingerprint(mask);
             if(Config.Admin)App.Confirm(id,mask,digest);
-            else{
-                var psi=new ProcessStartInfo(Application.ExecutablePath,"--restore "+id+" "+mask+" "+digest){Verb="runas",UseShellExecute=true,WorkingDirectory=Environment.SystemDirectory};
-                using(var child=Process.Start(psi)){await Task.Run(()=>child.WaitForExit());}
-            }
+            else await RepairActions.Elevate("--restore "+id+" "+mask+" "+digest);
         }catch(Win32Exception ex){if(ex.NativeErrorCode!=1223)App.Error(ex);}
         catch(Exception ex){App.Error(ex);}
         if(!IsDisposed)await Scan();

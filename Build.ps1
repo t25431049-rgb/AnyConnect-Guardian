@@ -7,12 +7,21 @@ try{
     if(!(Test-Path $csc)){throw 'Windows x64 and .NET Framework 4.8 required.'}
     [void][IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'build'))
     $common=@('/nologo','/utf8output','/platform:x64','/optimize+','/r:System.ServiceProcess.dll','/r:System.Security.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll','/win32manifest:src\app.manifest','/win32icon:src\Rescue.ico')
-    $src=@('src\App.cs','src\Companion.cs','src\Core.cs','src\Diagnostics.cs','src\Registry.cs','src\Restore.cs')
+    $common+=@('/r:System.Xml.Linq.dll','/resource:backup\EventBackup.ps1,Guardian.EventBackup.ps1')
+    $common+='/r:System.Management.dll'
+    $src=@('src\App.cs','src\Companion.cs','src\BackupTask.cs','src\Core.cs','src\Diagnostics.cs','src\Registry.cs','src\Restore.cs','src\InstallEvidence.cs','src\Recovery.cs','src\RepairUI.cs')
     function Test-BuildResult {if($LASTEXITCODE -ne 0){throw "Build or test failed ($LASTEXITCODE)"}}
     & $csc @common /target:winexe /out:build\AnyConnectGuardian.exe @src
     Test-BuildResult
-    Copy-Item -LiteralPath 'backup' -Destination 'build' -Recurse -Force
+    $version=[Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path -LiteralPath 'build\AnyConnectGuardian.exe').Path).FileVersion
+    if(!(Select-String -LiteralPath 'backup\RegisterEvent.ps1' -SimpleMatch "<Version>$version</Version>") -or !(Select-String -LiteralPath 'src\app.manifest' -SimpleMatch ('assemblyIdentity version="'+$version+'"'))){throw 'Version mismatch in task registration or manifest.'}
+    [void][IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'build\backup'))
+    Copy-Item -LiteralPath 'backup\EventBackup.ps1','backup\RegisterEvent.ps1' -Destination 'build\backup' -Force
     if($Test){
+        & $csc @common /target:exe /out:build\MigrationTests.exe /main:AcRescue.MigrationTests tests\MigrationTests.cs @src
+        Test-BuildResult
+        & .\build\MigrationTests.exe
+        Test-BuildResult
         & $csc @common /target:exe /out:build\Preview.exe /main:AcRescue.Preview tests\Preview.cs @src
         Test-BuildResult
         & .\build\Preview.exe
@@ -21,7 +30,7 @@ try{
         Test-BuildResult
     }
     if($RegistryTest){
-        & $csc @common /target:exe /define:TEST /out:build\RegistryTests.exe /main:AcRescue.Tests tests\Tests.cs @src
+        & $csc @common /target:exe /define:TEST /out:build\RegistryTests.exe /main:AcRescue.Tests tests\Tests.cs tests\RepairTests.cs @src
         Test-BuildResult
         & .\build\RegistryTests.exe
         Test-BuildResult

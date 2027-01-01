@@ -1,1 +1,1 @@
-61d625ae772a1fed6529986c58c72909ac254721f61a652e013a78eb79d66d78  AnyConnect-Guardian-v2.1.0-win-x64.zip
+ab53f1516bb0b04eca7d7ec6489474c4e22eb87fc7f786b3aa2b0063f77054b9  AnyConnect-Guardian-v3.0.0-win-x64.zip

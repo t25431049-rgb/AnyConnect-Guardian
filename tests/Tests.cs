@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.Win32;
 namespace AcRescue{
-class Tests{
+partial class Tests{
     static int count;
     static void Good(bool ok,string text){Config.Need(ok,text);Console.WriteLine("PASS  "+text);count++;}
     static bool Fails(Action test){try{test();return false;}catch{return true;}}
@@ -85,6 +85,7 @@ class Tests{
             SystemStore.Write(3,s.Fields[3],"S:unknown");
             p=new Plan(Read(),b);undo=p.Apply(8,p.Fingerprint(8));
             Good(new Plan(Read(),undo).Eligible==0,"不允许撤销到未知启动路径");
+            RepairTests();
             Console.WriteLine("通过 "+count+" 项。");return 0;
         }catch(Exception ex){Console.WriteLine(ex.ToString());return 1;}
         finally{

@@ -35,6 +35,7 @@ internal sealed partial class Dashboard {
     Label guard;
     CheckBox battery;
     Timer poll;
+    int migrationChecks;
     NotifyIcon tray;
     ToolStripMenuItem trayPause,trayBattery;
     ContextMenuStrip backupMenu;
@@ -68,6 +69,7 @@ internal sealed partial class Dashboard {
         ActionButton(strip,Lang.T("连接记录","Local log"),672,7,103,36,Paper,Ink,(o,e)=>OpenLog(connectionLog));
         automatic=ActionButton(strip,Lang.T("自动备份  ▾","Auto backup  ▾"),784,7,148,36,Color.FromArgb(224,244,241),Teal,(o,e)=>ShowBackupMenu());
         if(!run){guard.Text=Lang.T("已连接 · 防睡眠中","Connected · Staying awake");return;}
+        ShowTaskHealth(BackupTask.Last);
         tray=new NotifyIcon{Icon=Icon,Text=App.Name,Visible=true};
         var menu=new ContextMenuStrip();
         menu.Items.Add(Lang.T("显示主窗口","Show dashboard"),null,ShowDashboard);
@@ -95,6 +97,10 @@ internal sealed partial class Dashboard {
     }
     void TogglePause(){paused=!paused;if(tray!=null)Tick();}
     void Tick(){
+        if(BackupTask.Last!=null && BackupTask.Last.Health==TaskHealth.Busy && migrationChecks++<26){
+            BackupTask.OnLaunch();
+            ShowTaskHealth(BackupTask.Last);
+        }
         bool online=false,known=true;
         try{online=HasAddress();}catch{known=false;}
         bool want=Want(online,SystemInformation.PowerStatus.PowerLineStatus==PowerLineStatus.Online,allowBattery,paused);
@@ -133,29 +139,41 @@ internal sealed partial class Dashboard {
         if(!File.Exists(path)){MessageBox.Show(Lang.T("暂时没有记录。","No entries yet."),App.Name);return;}
         Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+path+"\""){UseShellExecute=false});
     }
-    const string JobName="CampusVPNRescue - Back up after Cisco VPN connection";
-    internal static string TaskState(){
-        try{
-            dynamic service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service"));
-            service.Connect();
-            dynamic task=service.GetFolder(@"\").GetTask(JobName);
-            if(!task.Enabled)return Lang.T("任务已停用","Task disabled");
-            dynamic action=task.Definition.Actions.Item(1);
-            string args=action.Arguments;
-            int pos=args.IndexOf("-File ",StringComparison.OrdinalIgnoreCase);
-            string script=pos<0?"":args.Substring(pos+6).Trim().Trim('"');
-            if(!File.Exists(script)||!String.Equals(Path.GetFileName(script),"EventBackup.ps1",StringComparison.OrdinalIgnoreCase))
-                return Lang.T("请核查任务路径","Check task path");
-            return Lang.T("已启用 · 事件 2039","Enabled · Event 2039");
-        }catch(COMException ex){return ex.ErrorCode==unchecked((int)0x80070002)?Lang.T("未配置","Not configured"):Lang.T("无法读取任务","Unable to read task");}
-        catch{return Lang.T("状态未知","Status unavailable");}
+    internal static string TaskState(){return BackupTask.Inspect().Summary;}
+    void ShowTaskHealth(TaskReport report){
+        if(report==null)return;
+        automatic.Text=(report.Health==TaskHealth.Migrated?Lang.T("备份任务已迁移","Task migrated"):
+            report.Warning?Lang.T("检查备份任务","Check backup"):Lang.T("自动备份","Auto backup"))+"  ▾";
+        automatic.ForeColor=report.Warning?Amber:Teal;
+        automatic.BackColor=report.Warning?Color.FromArgb(255,244,227):Color.FromArgb(224,244,241);
+    }
+    static void ShowTaskDetails(TaskReport report){
+        string text=report.Summary;
+        if(report.Script!=null)text+=Lang.T("\r\n\r\n任务路径\r\n","\r\n\r\nTask path\r\n")+report.Script;
+        if(report.Health==TaskHealth.Current||report.Health==TaskHealth.Migrated)
+            text+=Lang.T("\r\n\r\n任务已指向本目录。请保留此目录及其 backup 文件夹。","\r\n\r\nThe task uses this installation. Keep it and its backup folder in place.");
+        else if(report.Health!=TaskHealth.Missing&&report.Health!=TaskHealth.Disabled)
+            text+=Lang.T("\r\n\r\n请保留原目录。把最新版完整解压到本机的固定、个人可写目录，以普通权限打开。请勿从压缩包、临时目录或共享可写目录运行。","\r\n\r\nKeep the original folder. Extract the full latest release to a permanent local folder private to your account. Open it as a standard user, outside the ZIP, temporary folders and shared writable folders.");
+        text+=Lang.T("\r\n\r\n任务名称\r\n","\r\n\r\nTask name\r\n")+BackupTask.Name;
+        MessageBox.Show(text,App.Name,MessageBoxButtons.OK,report.Warning?MessageBoxIcon.Warning:MessageBoxIcon.Information);
     }
     void ShowBackupMenu(){
         if(backupMenu!=null)backupMenu.Dispose();
         var m=backupMenu=new ContextMenuStrip();
-        m.Items.Add(TaskState()).Enabled=false;
+        var info=BackupTask.Inspect();
+        var last=BackupTask.Last;
+        if(last!=null&&((last.Health==TaskHealth.Migrated&&info.Health==TaskHealth.Current)
+            ||(last.Warning&&last.Health!=TaskHealth.Busy&&info.Health==TaskHealth.Pending&&last.Script==info.Script)))info=last;
+        ShowTaskHealth(info);
+        m.Items.Add(info.Summary).Enabled=false;
         m.Items.Add(Lang.T("每个新版本首次正常连接后保存一次","Save once after a new version connects")).Enabled=false;
         m.Items.Add(new ToolStripSeparator());
+        m.Items.Add(Lang.T("查看任务路径和迁移状态","Task path and migration status"),null,(o,e)=>ShowTaskDetails(info));
+        if(info.Health==TaskHealth.Pending||info.Health==TaskHealth.Restored||info.Health==TaskHealth.Failed||info.Health==TaskHealth.Unavailable)
+            m.Items.Add(Lang.T("重新检查并迁移","Retry migration"),null,(o,e)=>{
+                BackupTask.OnLaunch();migrationChecks=0;
+                ShowTaskHealth(BackupTask.Last);ShowTaskDetails(BackupTask.Last);
+            });
         m.Items.Add(Lang.T("查看备份记录","View backup log"),null,(o,e)=>OpenLog(Path.Combine(Lang.Folder,"连接事件备份记录.txt")));
         m.Items.Add(Lang.T("查看备份文件夹","Open backup folder"),null,Folder);
         m.Items.Add(Lang.T("打开备份脚本目录","Open setup folder"),null,(o,e)=>{
@@ -164,8 +182,8 @@ internal sealed partial class Dashboard {
             else MessageBox.Show(Lang.T("请完整解压发布包。","Extract the complete release ZIP."),App.Name);
         });
         m.Items.Add(Lang.T("启用说明与任务管理","Setup and task management"),null,(o,e)=>{
-            string text=Lang.T("若已启用，无需重复安装。首次配置时请核对 backup 目录的脚本，再在 Windows PowerShell 运行 RegisterEvent.ps1。请勿移动任务引用的脚本。\r\n\r\n在任务计划程序库中可核查或停用以下任务。","If already enabled, keep the existing task. For a new setup, review the backup scripts and run RegisterEvent.ps1 with Windows PowerShell. Keep the scripts in place.\r\n\r\nReview or disable this task in Task Scheduler Library.");
-            if(MessageBox.Show(text+"\r\n"+JobName+"\r\n\r\n"+Lang.T("打开任务计划程序？","Open Task Scheduler?"),App.Name,MessageBoxButtons.YesNo)==DialogResult.Yes)
+            string text=Lang.T("新版首次打开时会迁移已启用的备份任务。确认路径已更新后再移除旧目录。首次配置时请核对 backup 目录的脚本，再在 Windows PowerShell 运行 RegisterEvent.ps1。\r\n\r\n在任务计划程序库中可核查或停用以下任务。","Opening a newer version moves an existing enabled task. Verify its path before removing the old folder. For a new setup, review the backup scripts and run RegisterEvent.ps1 with Windows PowerShell.\r\n\r\nReview or disable this task in Task Scheduler Library.");
+            if(MessageBox.Show(text+"\r\n"+BackupTask.Name+"\r\n\r\n"+Lang.T("打开任务计划程序？","Open Task Scheduler?"),App.Name,MessageBoxButtons.YesNo)==DialogResult.Yes)
                 Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"taskschd.msc")){UseShellExecute=true});
         });
         m.Show(automatic,0,automatic.Height);

@@ -42,7 +42,18 @@ internal static class Preview {
             Config.Need(d.Report(new Plan(d.State,d.Backups[0])).StartsWith(App.Name),"localized report header");
             using(var ui=new Dashboard(false)){
                 ui.Populate(d);ui.SelectTab(0);
+                Config.Need(ui.quick.Enabled&&ui.smart.Enabled&&ui.deep.Enabled,"repair controls");
+                Config.Need(ui.quick.Text==Recovery.Title(RepairMode.Quick),"one-click title");
                 Capture(ui,en?"docs/en":"docs/zh");
+                var check=new DeepScan{State=d.State,Acl=true,Device=DeviceCondition.Ready,
+                    Evidence=new InstallEvidence{Registered=true,Package=true,Proven=31,Identity="sample",AgentSigned=true,UiSigned=true,Restricted=true}};
+                d.State.ScmStart="D:2";
+                using(var tools=new RepairDialog(check)){
+                    Config.Need(!tools.start.Enabled&&check.Rows().Length==7,"deep repair gates");
+                    if(en)Config.Need(!System.Text.RegularExpressions.Regex.IsMatch(check.Report(),@"[\u4e00-\u9fff]"),"mixed deep report");
+                    Capture(tools,en?"docs/deep-en":"docs/deep-zh");
+                    tools.smart.PerformClick();Config.Need(tools.Next==NextAction.Smart,"deep repair action");
+                }
                 for(int i=1;i<=3;i++){ui.SelectTab(i);Application.DoEvents();}
                 if(en)Config.Need(!System.Text.RegularExpressions.Regex.IsMatch(d.Report(new Plan(d.State,d.Backups[0])),@"[\u4e00-\u9fff]"),"mixed report");
                 d.State.Address=false;d.State.Offline=true;d.State.Values[0]="D:0";
@@ -73,6 +84,8 @@ internal static class Preview {
             if(Directory.Exists(temp))Directory.Delete(temp,false);
         }
         if(args.Contains("--local")){
+            var deep=DeepScan.Run();
+            Console.WriteLine(deep.Report());
             var d=Diagnosis.Scan();Console.WriteLine("task: "+Dashboard.TaskState());
             Console.WriteLine("compatible backup: "+d.Backups.Any(b=>!b.Undo&&b.Compatible(d.State)));
             Console.WriteLine("readable: "+(d.State.Block=="")+" / "+d.State.AdapterText);

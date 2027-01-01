@@ -2,17 +2,45 @@
 
 **Windows x64 · Cisco Secure Client 5.1 · 简体中文和 English**
 
-[下载 Windows 版 v2.1.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/raw/refs/heads/main/dist/AnyConnect-Guardian-v2.1.0-win-x64.zip) · [SHA-256 校验值](dist/SHA256SUMS.txt) · [English](README.md)
+[Windows 便携版 v3.0.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases/download/v3.0.0/AnyConnect-Guardian-v3.0.0-win-x64.zip) · [SHA-256 校验值](https://github.com/t25431049-rgb/AnyConnect-Guardian/blob/v3.0.0/dist/SHA256SUMS.txt) · [English](README.md)
 
-AnyConnect 守护者是面向 Cisco AnyConnect 和 Cisco Secure Client 用户的 Windows 工具。连接期间可防止电脑因空闲而睡眠，断线后可检查事件和配置差异。启用自动备份后，每个新版本首次成功连接时都会保存一份加密快照。
+**卸载重装 AnyConnect 仍然连不上，已经在考虑重置电脑？** 不妨先试试 AnyConnect Guardian。如果问题只出在几项本机配置上，保留现有系统、针对性地修复这些设置，可能就是你当下的最优选择。
+
+先用「深度修复」查看检查结果。检查不会更改 Cisco 配置。Guardian 还可以在连接期间防止空闲睡眠、分析断线记录，并在启用自动备份后为每个首次正常连接的新客户端版本保存加密快照。
 
 本项目独立开发，与 Cisco 无隶属关系，未经 Cisco 官方背书。需另行安装 Cisco 客户端。下图使用模拟数据。
 
 ![中文界面](docs/zh.png)
 
-## 升级到 v2.1.0
+## 三种修复方式
 
-请退出旧程序，再启动 **AnyConnectGuardian.exe**。已有备份、语言偏好和 Windows 事件任务可以继续使用。为保留兼容性，内部数据目录和任务标识保持不变。已经登记过任务的用户请保留原脚本目录，无需重复登记。
+| 遇到的情况 | 选择 | 能做什么 |
+| --- | --- | --- |
+| 以前正常连接时保存过备份 | **一键恢复** | 自动选取当前电脑、账户、版本和四个文件指纹都匹配的最新正常快照。跳过撤回快照，将符合条件的差异一次列出供确认。 |
+| 第一次使用，安装信息丢失 | **无备份智能修复** | 核验 Cisco 签名、默认安装路径、Windows Installer 产品及组件记录。逐项补回有依据的缺失值。已有值即使异常也会保留。 |
+| 不清楚故障原因或重装仍无效 | **深度修复** | 检查七组项目，按结果选择恢复、智能修复、启动符合条件的已停止服务，或打开 Windows「程序和功能」。可导出检查摘要。 |
+
+![深度修复检查示例，使用模拟数据](docs/deep-zh.png)
+
+**一键恢复前**请主动断开 VPN，关闭 Cisco 窗口，等安装和升级结束。程序会自动匹配正常备份，仍需你授权并确认将写入的项目。需要自行选择备份或只恢复个别值时，请用「预览恢复」。
+
+**无备份智能修复**最多可补回 5 个值，包括 VPN 安装标记、完整安装标记、安装目录、界面程序路径和界面版本。它核对通过本机信任检查的 Cisco Agent 和界面程序、Windows Installer 登记及缓存安装表。程序只读查询缓存的 MSI，不采用任意安装路径，不推测缺失的服务设置。安装证据不足时会跳过相应值。智能修复不会把故障状态当作正常备份。确认连接正常后请新建一份备份。
+
+**深度修复**检查程序签名、安装记录、安装设置、VPN Agent 注册与运行状态、两项驱动注册、虚拟网卡及即插即用状态，以及指定注册表键的读取权限和常见用户组的宽泛写权限。它不覆盖全部系统权限或驱动签名。仅在 VPN 离线、服务已登记且为自动启动、安装与权限等检查通过时，才可经确认启动已停止的 VPN Agent。服务可能按现有策略重新连接。Guardian 不会重建服务、重装驱动、放宽权限或重置 Windows。
+
+若系统提供「修复」或「更改」，可按[微软的程序修复说明](https://support.microsoft.com/en-us/windows/apps/repair-apps-and-programs-in-windows)操作。若厂商关闭了这些入口，或服务、驱动、权限损坏，请向学校或单位 IT 索取匹配的安装包。必要时可参考 [Cisco 官方 DART 故障信息收集说明](https://www.cisco.com/c/en/us/support/docs/security/secure-client/221919-collect-dart-bundle-for-secure-client.html)。不要公开诊断包。学校网络策略、网关故障、账户异常和运营商问题可能需要管理员处理。
+
+## 升级 Guardian 和迁移备份任务
+
+从 v2.2.0 起，打开更高版本的 Guardian 时，程序会自动将已启用的备份任务指向新目录。下载和解压仍由你决定。升级 Guardian 不会触发 Cisco 配置备份。
+
+1. 退出旧版，包括托盘中的程序。将新版完整解压到本机固定磁盘上的个人目录，保留程序旁的 `backup` 文件夹。
+2. 以原 Windows 账户、普通权限打开 **AnyConnectGuardian.exe**。无需联网、连接 VPN 或重复登记任务。
+3. 点击右侧的「备份任务已迁移」或「自动备份」，选择「查看任务路径和迁移状态」。确认路径已指向新版的 `backup\EventBackup.ps1` 后，即可移除旧程序目录。原有加密快照和语言偏好仍保存在当前账户下。
+
+程序只识别当前账户的标准 Cisco 2039 事件任务。更新前会比对新脚本和程序内置副本，保存原任务定义到 `%LOCALAPPDATA%\CampusVPNRescue\TaskMigration`。原任务的触发条件和权限保持不变。写入后会回读核对，失败时仅在确认仍是本次写入的情况下尝试回退。程序不会自动删除旧目录。
+
+未配置或已停用的任务保持原状。任务忙时会在约两分钟内重试。同版本的另一份完整安装和旧版本无法接管现有的新版本任务。若显示「检查备份任务」，请先保留旧目录，核实脚本未被修改，目录可长期使用，且其他普通账户没有写入权限。修正问题后重新打开新版。
 
 ## 初次使用
 
@@ -31,20 +59,22 @@ AnyConnect 守护者是面向 Cisco AnyConnect 和 Cisco Secure Client 用户的
 
 ## 自动备份
 
-「自动备份」菜单可以查看现有任务、打开记录、脚本目录或任务计划程序。已启用旧任务时请保留原脚本目录，不必重复安装。新用户可先查看 backup 文件夹内的两个脚本，在 Windows PowerShell 中运行 .\backup\RegisterEvent.ps1 登记任务。请遵守系统脚本策略和单位管理要求。
+「自动备份」菜单可以查看现有任务、打开记录、脚本目录或任务计划程序。仅首次启用时需要登记。请先查看 backup 文件夹内的两个脚本，再在 Windows PowerShell 中运行 `.\backup\RegisterEvent.ps1`。请遵守系统脚本策略和单位管理要求。
 
 当前用户登录后，Windows 任务在 Cisco 报告 VPN 已建立且可传输数据的事件 2039 出现时运行。核对本次连接的版本、网卡、服务及配置，再等 6 秒复查。每组新的 VPN Agent 和界面版本保存一次，旧备份会保留。主程序不必常驻，可能短暂出现 PowerShell 窗口。
 
-如需停用，在任务计划程序库中禁用或移除 **CampusVPNRescue - Back up after Cisco VPN connection**。任务指向登记时的脚本路径，移动目录前请先移除该任务。
+如需停用，在任务计划程序库中禁用或移除 **CampusVPNRescue - Back up after Cisco VPN connection**。保留当前任务使用的脚本目录，直到新版确认迁移成功。
 
 ## 安全恢复
 
 按默认安装在 C:\Program Files (x86)\Cisco\Cisco Secure Client 的 5.1 客户端设计。目录、事件格式或驱动布局不同可能无法工作。核对 23 项，只允许恢复 5 个安装及界面值和已注册的 VPN Agent 启动方式，另外 17 项仅供比对。
 
-先从 Cisco 主动断开连接，等升级或安装结束，再点击「预览恢复」。逐项选择，同一账户提权后再次确认。程序会检查机器、账户、版本和四个文件的指纹。写入前保存操作前快照，写入后回读，发生异常时尝试回退。「预览撤回」不能重新写入未知路径或不安全的旧值。不会自动重启服务，不能重建丢失的服务、驱动或系统权限。
+一键恢复、智能修复和预览恢复均需要同一账户的管理员授权并确认。程序会复查设备、账户、文件和配置，先加密保存操作前快照，再逐项写入并回读。发生异常时尝试回退。选中「操作前」快照可「预览撤回」，不允许重新写入未知路径或不安全的旧值。撤回针对具体的值，可能会保留空的注册表键。不会自动重启服务或电脑。
 
 备份使用当前用户的 Windows DPAPI 加密，位于 %LOCALAPPDATA%\CampusVPNRescue\Vault。重置 Windows 或换机后可能无法使用。不要公开备份，分享报告前请先核查内容。本程序不上传诊断数据。
 
 ## 构建
 
-需要 x64 Windows、.NET Framework 4.8 和 Windows PowerShell 5.1。运行 .\Build.ps1 编译。运行 .\Build.ps1 -Test -RegistryTest 验证双语界面、临时快照和隔离注册表。快照兼容性测试需要连接处于正常状态的匹配客户端。测试不写入真实 Cisco 配置，也不执行真实客户端升级。
+需要 x64 Windows、.NET Framework 4.8 和 Windows PowerShell 5.1。运行 .\Build.ps1 编译。运行 .\Build.ps1 -Test -RegistryTest 验证任务迁移、双语界面、临时快照和隔离注册表。迁移测试使用模拟任务。快照兼容性测试需要连接处于正常状态的匹配客户端。测试不写入真实 Cisco 配置，也不执行真实客户端升级。
+
+v3.0.0 已通过 74 项隔离注册表及修复检查、66 项模拟任务迁移检查、12 项临时备份检查、16 种电源状态及双语界面测试。可从工程根目录运行 `.\build\Preview.exe --local` 生成模拟界面截图并只读检查本机。测试没有故意损坏真实 Cisco 注册表、启停服务或重装驱动。
