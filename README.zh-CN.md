@@ -1,21 +1,27 @@
-﻿# Campus VPN Toolkit 校园 VPN 助手
+﻿# AnyConnect Guardian · AnyConnect 守护者
 
 **Windows x64 · Cisco Secure Client 5.1 · 简体中文和 English**
 
-[下载 Windows 版 v2.0.0](https://github.com/t25431049-rgb/CampusVPN-Toolkit/raw/refs/heads/main/dist/CampusVPN-Toolkit-v2.0.0-win-x64.zip) · [SHA-256 校验值](dist/SHA256SUMS.txt) · [English](README.md)
+[下载 Windows 版 v2.1.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/raw/refs/heads/main/dist/AnyConnect-Guardian-v2.1.0-win-x64.zip) · [SHA-256 校验值](dist/SHA256SUMS.txt) · [English](README.md)
 
-独立开发的本地工具。防止空闲睡眠、排查连接问题、备份和恢复指定注册表项。用户需要另行安装 Cisco 客户端。下图使用模拟数据。
+AnyConnect 守护者是面向 Cisco AnyConnect 和 Cisco Secure Client 用户的 Windows 工具。连接期间可防止电脑因空闲而睡眠，断线后可检查事件和配置差异。启用自动备份后，每个新版本首次成功连接时都会保存一份加密快照。
+
+本项目独立开发，与 Cisco 无隶属关系，未经 Cisco 官方背书。需另行安装 Cisco 客户端。下图使用模拟数据。
 
 ![中文界面](docs/zh.png)
 
+## 升级到 v2.1.0
+
+请退出旧程序，再启动 **AnyConnectGuardian.exe**。已有备份、语言偏好和 Windows 事件任务可以继续使用。为保留兼容性，内部数据目录和任务标识保持不变。已经登记过任务的用户请保留原脚本目录，无需重复登记。
+
 ## 初次使用
 
-1. 完整解压到固定目录，以普通用户身份打开 CampusVPN.exe。程序未做发行商签名。遇到安全软件告警时应先停止运行并核查，请勿关闭防护。
+1. 完整解压到固定目录，以普通用户身份打开 AnyConnectGuardian.exe。程序未做发行商签名。遇到安全软件告警时应先停止运行并核查，请勿关闭防护。
 2. 点击右上角 English 或简体中文切换语言，选择会保存在当前 Windows 账户中。
 3. 使用 Cisco 连接 VPN，确认能访问所需资源后点击「新建备份」。老用户可以直接读取同账户原有的 ACR2 备份。
 4. 最小化到托盘可继续防睡眠和接收离线提醒。双击托盘图标返回。关闭窗口或选择退出会释放电源请求。
 
-默认仅在接通电源且 VPN 网卡已获得地址时防止空闲睡眠，电池模式需单独勾选。电脑仍能锁屏和熄屏。工具不生成维持会话的流量，不代为登录，无法阻止学校网关超时、合盖或手动睡眠。
+默认仅在接通电源且 VPN 网卡已获得地址时防止空闲睡眠，电池模式需单独勾选。电脑仍能锁屏和熄屏。工具不生成维持会话的流量，不代为登录，无法阻止VPN 网关超时、合盖或手动睡眠。
 
 ## 断线时
 
@@ -42,4 +48,3 @@
 ## 构建
 
 需要 x64 Windows、.NET Framework 4.8 和 Windows PowerShell 5.1。运行 .\Build.ps1 编译。运行 .\Build.ps1 -Test -RegistryTest 验证双语界面、临时快照和隔离注册表。快照兼容性测试需要连接处于正常状态的匹配客户端。测试不写入真实 Cisco 配置，也不执行真实客户端升级。
-

@@ -1,16 +1,22 @@
-﻿# Campus VPN Toolkit
+﻿# AnyConnect Guardian
 
 **Windows x64 · Cisco Secure Client 5.1 · English / 简体中文**
 
-Keep a PC awake while a VPN adapter is online, check why a connection failed, and keep a known configuration for recovery. An independent desktop utility. No Cisco binaries, credentials or network profiles are included.
+AnyConnect Guardian helps Windows users prevent idle sleep during Cisco AnyConnect sessions, investigate disconnects and recover selected registry settings. It can save an encrypted backup after the first successful connection with each new client version.
 
-[Download v2.0.0 for Windows](https://github.com/t25431049-rgb/CampusVPN-Toolkit/raw/refs/heads/main/dist/CampusVPN-Toolkit-v2.0.0-win-x64.zip) · [SHA-256](dist/SHA256SUMS.txt) · [中文说明](README.zh-CN.md)
+Independent project. No affiliation with or endorsement by Cisco. The Cisco client is installed separately.
+
+[Download v2.1.0 for Windows](https://github.com/t25431049-rgb/AnyConnect-Guardian/raw/refs/heads/main/dist/AnyConnect-Guardian-v2.1.0-win-x64.zip) · [SHA-256](dist/SHA256SUMS.txt) · [中文说明](README.zh-CN.md)
 
 ![English dashboard using sample data](docs/en.png)
 
+## Upgrading to v2.1.0
+
+The new executable is **AnyConnectGuardian.exe**. Exit the previous version before launching it. Existing backups, language settings and event tasks remain compatible. Keep the original task's script directory in place. The internal storage and task names are unchanged to preserve compatibility.
+
 ## First run
 
-1. Extract the entire ZIP to a permanent folder. Open **CampusVPN.exe** as a standard user. The app is unsigned. If security software blocks it, stop and review the detection. Do not disable protection.
+1. Extract the entire ZIP to a permanent folder. Open **AnyConnectGuardian.exe** as a standard user. The app is unsigned. If security software blocks it, stop and review the detection. Do not disable protection.
 2. Use **简体中文** or **English** in the header to switch languages. The app remembers the choice for your Windows account.
 3. Connect in Cisco. When you can reach your usual resources, press **Save backup**. A backup is local and encrypted for the current account.
 4. Minimize to keep the power request and disconnect notifications active in the system tray. Double-click the icon to reopen. Closing the window or choosing Exit releases the request.
@@ -48,5 +54,4 @@ Windows x64, .NET Framework 4.8 and Windows PowerShell 5.1. No package downloads
 .\Build.ps1 -Test -RegistryTest
 ```
 
-The build writes `build\CampusVPN.exe` and its `backup` folder. UI tests generate synthetic screenshots. Backup integration tests require a matching, connected client and use a temporary vault. Registry tests use a randomized HKCU test subtree and simulate service changes. They do not write to the Cisco installation. Live registry recovery and a real client upgrade are outside the test suite.
-
+The build writes `build\AnyConnectGuardian.exe` and its `backup` folder. UI tests generate synthetic screenshots. Backup integration tests require a matching, connected client and use a temporary vault. Registry tests use a randomized HKCU test subtree and simulate service changes. They do not write to the Cisco installation. Live registry recovery and a real client upgrade are outside the test suite.

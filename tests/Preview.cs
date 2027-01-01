@@ -38,6 +38,8 @@ internal static class Preview {
         for(int m=0;m<16;m++)Config.Need(Dashboard.Want((m&1)!=0,(m&2)!=0,(m&4)!=0,(m&8)!=0)==(m==3||m==5||m==7),"power matrix");
         foreach(bool en in new[]{false,true}){
             Lang.English=en;var d=Demo();
+            Config.Need(App.Name==(en?"AnyConnect Guardian":"AnyConnect 守护者"),"localized product title");
+            Config.Need(d.Report(new Plan(d.State,d.Backups[0])).StartsWith(App.Name),"localized report header");
             using(var ui=new Dashboard(false)){
                 ui.Populate(d);ui.SelectTab(0);
                 Capture(ui,en?"docs/en":"docs/zh");
@@ -52,7 +54,7 @@ internal static class Preview {
             }
         }
         string previous=Vault.Folder;
-        string temp=Path.Combine(Path.GetTempPath(),"CampusVPN-ui-"+Guid.NewGuid().ToString("N"));
+        string temp=Path.Combine(Path.GetTempPath(),"AnyConnectGuardian-ui-"+Guid.NewGuid().ToString("N"));
         Vault.Folder=Path.Combine(temp,"Vault");
         try{
             for(int i=0;i<2;i++){

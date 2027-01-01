@@ -111,9 +111,9 @@ internal sealed class Diagnosis {
             b.AppendLine(Lang.T("最近提示   ","Last alert   \u0020")+When(Alert)+Lang.T("    ·    最近检测到门户   ","    ·    Last portal   \u0020")+When(Portal));
             if(Connected>Alert && Connected>Portal)b.AppendLine(Lang.T("后续记录   ","Follow-up   \u0020")+When(Connected)+Lang.T("  客户端报告已连接。","  Client reported connected."));
         }
-        b.AppendLine(Lang.T("先点“打开联网检测页”。若出现认证页面，请核对学校或运营商的官方域名和 HTTPS 证书。","Use Test connection. Verify the domain and HTTPS certificate before signing in to a portal."));
-        b.AppendLine(Lang.T("确认联网后回到 Cisco 重试。若仍失败，可换热点对比，保留事件时间让学校网管核查。","Confirm network sign-in, retry Cisco and compare on a mobile hotspot. Save the event times for support."));
-        b.AppendLine(Lang.T("这类提示本身无法证明注册表损坏。网卡有地址也不保证校内资源可用。","A warning alone does not prove registry damage. An IP address does not guarantee campus access."));
+        b.AppendLine(Lang.T("先点“打开联网检测页”。若出现认证页面，请核对所在机构或运营商的官方域名和 HTTPS 证书。","Use Test connection. Verify the domain and HTTPS certificate before signing in to a portal."));
+        b.AppendLine(Lang.T("确认联网后回到 Cisco 重试。若仍失败，可换热点对比，保留事件时间让网络管理员核查。","Confirm network sign-in, retry Cisco and compare on a mobile hotspot. Save the event times for support."));
+        b.AppendLine(Lang.T("这类提示本身无法证明注册表损坏。网卡有地址也不保证内网资源可用。","A warning alone does not prove registry damage. An IP address does not guarantee internal network access."));
         return b.ToString();
     }
     internal string History(){
@@ -126,7 +126,7 @@ internal sealed class Diagnosis {
         return b.ToString();
     }
     internal string Report(Plan p){
-        var text=new StringBuilder(Lang.T("AnyConnect 自检报告    ","Campus VPN Toolkit report   \u0020")+Time.ToString("yyyy-MM-dd HH:mm:ss")+"\r\n");
+        var text=new StringBuilder(Lang.T("AnyConnect 守护者自检报告    ","AnyConnect Guardian report   \u0020")+Time.ToString("yyyy-MM-dd HH:mm:ss")+"\r\n");
         text.AppendLine(Headline(p)).AppendLine("Agent "+State.AgentStatus+Lang.T("    /    虚拟网卡 ","    /    Adapter ")+State.AdapterText);
         text.AppendLine(Summary(p)).AppendLine(Lang.T("注册表核对    当前值  /  参照值","Registry    Current  /  Reference"));
         for(int i=0;i<State.Fields.Length;i++){

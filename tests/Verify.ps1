@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '..\backup\EventBackup.ps1')
 $realDir=$script:vaultDir
 $original=Get-InstallSnapshot
-$testDir=Join-Path ([IO.Path]::GetTempPath()) ('CampusVPN-Test-'+[guid]::NewGuid().ToString('N'))
+$testDir=Join-Path ([IO.Path]::GetTempPath()) ('AnyConnectGuardian-Test-'+[guid]::NewGuid().ToString('N'))
 $script:dataDir=$testDir
 $script:vaultDir=Join-Path $testDir 'Vault'
 [void][IO.Directory]::CreateDirectory($script:vaultDir)
@@ -55,7 +55,7 @@ try {
     $script:current=Copy-Install $original
     $script:current.Binary='unexpected'
     Assert-Case ((Get-Decision $script:current $script:fakeSession ([datetime]::UtcNow)) -eq 'FileChange') '同版本文件变化不会自动写入'
-    $exe=Join-Path (Split-Path $PSScriptRoot -Parent) 'build\CampusVPN.exe'
+    $exe=Join-Path (Split-Path $PSScriptRoot -Parent) 'build\AnyConnectGuardian.exe'
     if(!(Test-Path -LiteralPath $exe)){throw 'Run Build.ps1 first.'}
     $assembly=[Reflection.Assembly]::LoadFrom($exe)
     $vault=$assembly.GetType('AcRescue.Vault')

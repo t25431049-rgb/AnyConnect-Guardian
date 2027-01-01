@@ -1,1 +1,1 @@
-1e2c02cd8372e4b462bf47a7c30ad2b4005068a8e2c0e202d5f3990298cd4e2a  CampusVPN-Toolkit-v2.0.0-win-x64.zip
+61d625ae772a1fed6529986c58c72909ac254721f61a652e013a78eb79d66d78  AnyConnect-Guardian-v2.1.0-win-x64.zip

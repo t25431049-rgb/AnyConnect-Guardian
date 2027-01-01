@@ -9,12 +9,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Reflection;
-[assembly: AssemblyTitle("Campus VPN Toolkit")]
-[assembly: AssemblyDescription("Independent Windows companion for Cisco Secure Client 5.1")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyTitle("AnyConnect Guardian")]
+[assembly: AssemblyProduct("AnyConnect Guardian")]
+[assembly: AssemblyDescription("Independent Windows utility for Cisco AnyConnect and Secure Client 5.1. Prevent idle sleep, diagnose connections and back up selected registry settings.")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 namespace AcRescue {
 internal static class App {
-    internal const string Name="Campus VPN Toolkit";
+    internal static string Name {get{return Lang.T("AnyConnect 守护者","AnyConnect Guardian");}}
     internal static bool RestartLanguage;
     internal const string TestURL="http://www.msftconnecttest.com/connecttest.txt";
     internal static void Error(Exception ex){MessageBox.Show(ex.Message,Name,MessageBoxButtons.OK,MessageBoxIcon.Warning);}
@@ -118,7 +120,7 @@ internal sealed partial class Dashboard:Surface {
         var header=Block(this,0,0,988,76,Dark);
         At(header,new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},23,16,44,44);
         Caption(header,App.Name,82,9,460,34,23,White,true);
-        Caption(header,Lang.T("Cisco Secure Client 5.1     /     本机离线诊断","Cisco Secure Client 5.1    /    Local diagnostics"),83,42,460,23,13,Color.FromArgb(181,208,221));
+        Caption(header,Lang.T("AnyConnect Guardian 2.1.0   ·   Cisco Secure Client 5.1","v2.1.0   ·   Cisco Secure Client 5.1   ·   Local diagnostics"),83,42,460,23,13,Color.FromArgb(181,208,221));
         stamp=Caption(header,Lang.T("准备检查","Preparing"),562,18,144,40,14,White);
         stamp.TextAlign=ContentAlignment.MiddleRight;
         scan=ActionButton(header,Lang.T("重新自检","Run checks"),842,18,124,40,Color.FromArgb(40,73,100),White,async(o,e)=>await Scan());
@@ -185,10 +187,10 @@ internal sealed partial class Dashboard:Surface {
         }
     }
     string Instructions(){
-        return Lang.T("保连\r\n最小化到托盘可继续防止电脑空闲睡眠。退出时释放电源请求。无法阻止合盖、主动睡眠或学校的会话超时。\r\n\r\n","Stay awake\r\nMinimize to the tray to continue preventing idle sleep. Exit to release the power request. This cannot prevent lid closure, explicit sleep or VPN timeouts.\r\n\r\n")+Lang.T("正常时\r\n确认 VPN 能访问学校资源，再点“新建备份”。程序不会自动替换现有备份。备份仅限原 Windows 账户、电脑和相同版本的四个文件使用。可在“自动备份”中检查或启用升级后首次连接备份。\r\n\r\n","Backups\r\nAfter checking access to your campus resources, click Save backup. A snapshot is tied to your PC, Windows account and matching client files. Use Auto backup to check or enable the optional Windows task. It saves one snapshot per new client version after a successful connection.\r\n\r\n")
+        return Lang.T("保连\r\n最小化到托盘可继续防止电脑空闲睡眠。退出时释放电源请求。无法阻止合盖、主动睡眠或VPN 网关的会话超时。\r\n\r\n","Stay awake\r\nMinimize to the tray to continue preventing idle sleep. Exit to release the power request. This cannot prevent lid closure, explicit sleep or VPN timeouts.\r\n\r\n")+Lang.T("正常时\r\n确认 VPN 能访问内网资源，再点“新建备份”。程序不会自动替换现有备份。备份仅限原 Windows 账户、电脑和相同版本的四个文件使用。可在“自动备份”中检查或启用升级后首次连接备份。\r\n\r\n","Backups\r\nAfter checking access to your internal resources, click Save backup. A snapshot is tied to your PC, Windows account and matching client files. Use Auto backup to check or enable the optional Windows task. It saves one snapshot per new client version after a successful connection.\r\n\r\n")
         +Lang.T("断开时\r\n先点“重新自检”，看网络事件与注册表明细。若有门户提示，可打开联网检测页。正常返回 Microsoft Connect Test 表示该页可达，不保证 VPN 可用。切勿在 HTTP 页面输入密码。\r\n\r\n","Connection trouble\r\nRun checks and review Events. Test connection opens a Microsoft connectivity page. Microsoft Connect Test only confirms that the page is reachable. Never enter a password over HTTP.\r\n\r\n")
         +Lang.T("恢复时\r\n选择正常备份，主动断开 VPN，关闭 Cisco 窗口，等待安装或升级完成。点“预览恢复”并核对所选项，授权后再次确认。操作后请重新打开客户端验证。“操作前”只允许撤回当次涉及且符合安全限制的值，可能重新引入故障。\r\n\r\n","Restore\r\nSelect a healthy backup. Disconnect in Cisco and wait for installations to finish. Preview the changes, select values, approve elevation and confirm. Test the connection again. Undo is limited to eligible values from that operation. It can reintroduce a fault.\r\n\r\n")
-        +Lang.T("保护范围\r\n可写回 5 个安装与界面值、1 个 Agent 启动方式。其他 17 项只做比对。不修复整个服务、驱动或注册表权限，不保存登录凭据，不改学校策略。报告仅含归类后的事件与配置摘要。\r\n\r\n","Scope\r\nFive installation and UI values and the Agent start mode can be restored. The other 17 checks are read-only. This tool cannot rebuild services, drivers or permissions. It does not store credentials or change campus policies.\r\n\r\n")
+        +Lang.T("保护范围\r\n可写回 5 个安装与界面值、1 个 Agent 启动方式。其他 17 项只做比对。不修复整个服务、驱动或注册表权限，不保存登录凭据，不改组织的 VPN 策略。报告仅含归类后的事件与配置摘要。\r\n\r\n","Scope\r\nFive installation and UI values and the Agent start mode can be restored. The other 17 checks are read-only. This tool cannot rebuild services, drivers or permissions. It does not store credentials or change VPN policies.\r\n\r\n")
         +Lang.T("本机备份目录\r\n","Backup folder\r\n")+Vault.Folder;
     }
     void Busy(bool state){
@@ -228,7 +230,7 @@ internal sealed partial class Dashboard:Surface {
         values[6].Text=Diagnosis.When(d.Connected);
         values[7].Text=d.LogError!=""?Lang.T("部分日志不可读","Incomplete log"):Lang.T("读取了 ","Read ")+d.Scanned+Lang.T(" 条相关事件"," events");
         tip.Text=Lang.T("再遇到“运营商限制”时，先点右上角的“打开联网检测页”。","Seeing a service provider warning? Select Test connection above.");
-        warning.Text=Lang.T("确认网络已登录后重试 Cisco。若仍失败，可换手机热点对比。网卡有地址不代表校内资源可用。\r\n门户检测可能误判。请核实认证页的域名和 HTTPS 证书，切勿在 HTTP 页面输入密码。","Confirm network sign-in, then retry Cisco. A mobile hotspot can help isolate the issue.\r\nCheck the portal domain and HTTPS certificate. Never enter a password over HTTP.");
+        warning.Text=Lang.T("确认网络已登录后重试 Cisco。若仍失败，可换手机热点对比。网卡有地址不代表内网资源可用。\r\n门户检测可能误判。请核实认证页的域名和 HTTPS 证书，切勿在 HTTP 页面输入密码。","Confirm network sign-in, then retry Cisco. A mobile hotspot can help isolate the issue.\r\nCheck the portal domain and HTTPS certificate. Never enter a password over HTTP.");
         if(plan.Diff>0){
             tip.Text=Lang.T("先查看“注册表明细”。有差异不一定代表损坏，请核对所选恢复点。","Check the selected backup and review the Registry tab before deciding what to restore.");
             warning.Text=plan.Gate!=""?plan.Gate:Lang.T("请确认已断开 VPN 并关闭 Cisco 窗口。点“预览恢复”后可逐项选择，授权前请核对完整路径。","Disconnect first and close the Cisco window. Preview the values and their paths before approving a restore.");
@@ -266,7 +268,7 @@ internal sealed partial class Dashboard:Surface {
             Process.Start(new ProcessStartInfo(App.TestURL){UseShellExecute=true});
     }
     void Export(object sender,EventArgs e){
-        using(var dlg=new SaveFileDialog{Title=Lang.T("导出本地自检摘要","Export local report"),Filter=Lang.T("文本报告 (*.txt)|*.txt","Text report (*.txt)|*.txt"),FileName=Lang.T("VPN自检-","VPN-check-")+d.Time.ToString("yyyyMMdd-HHmmss")+".txt"}){
+        using(var dlg=new SaveFileDialog{Title=Lang.T("导出本地自检摘要","Export local report"),Filter=Lang.T("文本报告 (*.txt)|*.txt","Text report (*.txt)|*.txt"),FileName=Lang.T("AnyConnect守护者-自检-","AnyConnectGuardian-report-")+d.Time.ToString("yyyyMMdd-HHmmss")+".txt"}){
             if(dlg.ShowDialog(this)==DialogResult.OK)File.WriteAllText(dlg.FileName,d.Report(plan),new UTF8Encoding(true));
         }
     }
@@ -275,7 +277,7 @@ internal sealed partial class Dashboard:Surface {
         Process.Start(new ProcessStartInfo(Vault.Folder){UseShellExecute=true});
     }
     async void SaveSnapshot(object sender,EventArgs e){
-        if(MessageBox.Show(Lang.T("请确认刚刚能够正常访问学校资源。\r\n将新增一个本机加密备份，旧备份会保留。继续吗？","Can you access your campus resources?\r\nSave a new encrypted backup? Existing files will be kept."),App.Name,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(MessageBox.Show(Lang.T("请确认刚刚能够正常访问内网资源。\r\n将新增一个本机加密备份，旧备份会保留。继续吗？","Can you access your internal resources?\r\nSave a new encrypted backup? Existing files will be kept."),App.Name,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         Busy(true);
         try{
             var b=await Task.Run(()=>Vault.Manual());
