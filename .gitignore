@@ -1,0 +1,10 @@
+﻿/build/
+*.acv
+*.log
+*.pending
+*.exe
+*.pdb
+*.user
+*.tmp
+.vs/
+
