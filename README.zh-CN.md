@@ -1,8 +1,10 @@
-﻿# AnyConnect Guardian · AnyConnect 守护者
+# AnyConnect 守护者（AnyConnect Guardian）
 
-**v3.1.0 · Windows x64 · Cisco Secure Client 5.1 · 简体中文和 English**
+[English](README.md) | **简体中文**
 
-[启动与托盘](#启动与托盘) · [GitHub 发布页与下载](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases) · [English](README.md)
+**v3.1.0 · Windows x64 · Cisco Secure Client 5.1 · 双语界面**
+
+[启动与托盘](#启动与托盘) · [GitHub 发布页与下载](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases)
 
 **建议常备 AnyConnect Guardian，趁 VPN 正常时先备份。** 用 AnyConnect 连上 VPN，确认能访问常用的校内或单位资源后，点击「新建备份」。万一哪天突然连不上，先用「深度修复」自检。若发现可恢复的本机配置差异，断开 VPN 后点击「一键恢复」，核对并确认更改，就能从最近的兼容备份恢复这些设置。
 
