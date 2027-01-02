@@ -12,8 +12,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("AnyConnect Guardian")]
 [assembly: AssemblyProduct("AnyConnect Guardian")]
 [assembly: AssemblyDescription("Independent Windows utility for Cisco AnyConnect and Secure Client 5.1. Prevent idle sleep, diagnose connections and back up selected registry settings.")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 namespace AcRescue {
 internal static class App {
     internal static string Name {get{return Lang.T("AnyConnect 守护者","AnyConnect Guardian");}}
@@ -40,16 +40,22 @@ internal static class App {
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         Application.ThreadException+=(o,e)=>Error(e.Exception);
         try{
-            if(args.Length==0){bool first;
+            bool fromLogin=args.Length==1 && args[0]==StartupShortcut.Argument;
+            if(args.Length==0||fromLogin){bool first;
                 using(var instance=new Mutex(false,@"Local\CampusVPNToolkit.UI",out first)){
-                    if(!first){MessageBox.Show(Lang.T("程序已在运行。请双击托盘图标。","Already running. Double-click the tray icon."),Name);return 0;}
-                    // Only a normal, single-instance launch may move an existing backup task.
-                    // Language changes, restore elevation and preview builds never enter this path.
-                    BackupTask.OnLaunch();
-                    do{
-                        RestartLanguage=false;
-                        using(var form=new Dashboard())Application.Run(form);
-                    }while(RestartLanguage);
+                    if(!first){
+                        if(!fromLogin)WindowActivation.Request();
+                        return 0;
+                    }
+                    using(var activate=new EventWaitHandle(false,EventResetMode.AutoReset,WindowActivation.Name)){
+                        // Never create a startup entry here. Backup task migration is independent.
+                        BackupTask.OnLaunch();
+                        do{
+                            RestartLanguage=false;
+                            using(var form=new Dashboard(true,fromLogin,null,activate))Application.Run(form);
+                            fromLogin=false; // Switching languages keeps an open window visible.
+                        }while(RestartLanguage);
+                    }
                 }
                 return 0;}
             if(args.Length==4&&args[0]=="--restore")return Confirm(args[1],Int32.Parse(args[2]),args[3]);
@@ -73,7 +79,7 @@ internal class Surface : Form {
         return At(parent,new Label{Text=text,Font=Face(size,bold),ForeColor=c,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,AutoEllipsis=true},x,y,w,h);
     }
     internal Button ActionButton(Control parent,string text,int x,int y,int w,int h,Color bg,Color fg,EventHandler onClick){
-        var b=At(parent,new Button{Text=text,FlatStyle=FlatStyle.Flat,Font=Face(14,true),ForeColor=fg,BackColor=bg,Cursor=Cursors.Hand,UseVisualStyleBackColor=false},x,y,w,h);
+        var b=At(parent,new Button{Text=text,UseMnemonic=false,FlatStyle=FlatStyle.Flat,Font=Face(14,true),ForeColor=fg,BackColor=bg,Cursor=Cursors.Hand,UseVisualStyleBackColor=false},x,y,w,h);
         b.FlatAppearance.BorderSize=0;b.Click+=onClick;return b;
     }
     internal TextBox Document(Control p,int x,int y,int w,int h){
@@ -114,8 +120,8 @@ internal sealed class Picker:Surface {
     }
 }
 internal sealed partial class Dashboard:Surface {
-    Label[] metrics=new Label[3]; Panel[] bars=new Panel[3],pages=new Panel[4];
-    Button[] tabs=new Button[4];
+    Label[] metrics=new Label[3]; Panel[] bars=new Panel[3],pages=new Panel[5];
+    Button[] tabs=new Button[5];
     Label stamp,headline,foot,entry,more;
     Button scan,save,restore,export;
     ComboBox box;
@@ -123,7 +129,8 @@ internal sealed partial class Dashboard:Surface {
     Label[] values=new Label[8]; Label tip,warning;
     ListView table;
     Diagnosis d;Plan plan;bool busy;
-    internal Dashboard(bool autoScan=true):base(App.Name,988,760){
+    internal Dashboard(bool autoScan=true,bool fromLogin=false,WindowOptions options=null,EventWaitHandle activate=null):base(App.Name,988,760){
+        windowOptions=options??(autoScan?WindowOptions.Current():new WindowOptions(null,null));
         var header=Block(this,0,0,988,76,Dark);
         At(header,new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},23,16,44,44);
         Caption(header,App.Name,82,9,460,34,23,White,true);
@@ -140,12 +147,13 @@ internal sealed partial class Dashboard:Surface {
         }
         SetupControls(header,autoScan);
         var report=Block(this,20,252,948,380,White);
-        string[] titles={Lang.T("自检概览","Overview"),Lang.T("注册表明细","Registry"),Lang.T("网络事件","Events"),Lang.T("使用说明","Guide")};
-        for(int i=0;i<4;i++){
+        string[] titles={Lang.T("自检概览","Overview"),Lang.T("注册表明细","Registry"),Lang.T("网络事件","Events"),Lang.T("使用说明","Guide"),WindowOptions.Title};
+        for(int i=0;i<tabs.Length;i++){
             int n=i;
-            tabs[i]=ActionButton(report,titles[i],10+113*i,10,110,36,White,Slate,(o,e)=>SelectTab(n));
+            tabs[i]=ActionButton(report,titles[i],10+113*i,10,i==OptionsPage?169:110,36,White,Slate,(o,e)=>SelectTab(n));
             pages[i]=Block(report,0,56,948,324,White);
         }
+        SetupWindowOptions(pages[OptionsPage],fromLogin,activate);
         Block(report,0,55,948,1,Paper);
         ActionButton(report,Lang.T("打开联网检测页","Test connection"),663,10,154,36,Color.FromArgb(224,244,241),Teal,Network);
         export=ActionButton(report,Lang.T("导出报告","Export"),827,10,106,36,Paper,Ink,Export);
@@ -184,18 +192,24 @@ internal sealed partial class Dashboard:Surface {
         SetupRepairs(footer);
         foot=Caption(footer,Lang.T("仅查看。没有确认不会更改注册表。","The registry stays unchanged until you confirm a restore."),18,54,416,44,13,Slate);
         SelectTab(ActivePage);Busy(true);
-        if(autoScan)Shown+=async(o,e)=>await Scan();
+        if(autoScan){
+            if(hideFirstShow)initialScan=async()=>await Scan();
+            else Shown+=async(o,e)=>await Scan();
+        }
     }
     internal void SelectTab(int n){
         ActivePage=n;
 
-        for(int i=0;i<4;i++){
+        if(n==OptionsPage)RefreshWindowOptions();
+        for(int i=0;i<tabs.Length;i++){
             pages[i].Visible=i==n;
             tabs[i].BackColor=i==n?Dark:White;tabs[i].ForeColor=i==n?White:Slate;
         }
     }
     string Instructions(){
-        return Lang.T("保连\r\n最小化到托盘可继续防止电脑空闲睡眠。退出时释放电源请求。无法阻止合盖、主动睡眠或VPN 网关的会话超时。\r\n\r\n","Stay awake\r\nMinimize to the tray to continue preventing idle sleep. Exit to release the power request. This cannot prevent lid closure, explicit sleep or VPN timeouts.\r\n\r\n")+Lang.T("正常时\r\n确认 VPN 能访问内网资源，再点“新建备份”。程序不会自动替换现有备份。备份仅限原 Windows 账户、电脑和相同版本的四个文件使用。可在“自动备份”中检查或启用升级后首次连接备份。\r\n\r\n","Backups\r\nAfter checking access to your internal resources, click Save backup. A snapshot is tied to your PC, Windows account and matching client files. Use Auto backup to check or enable the optional Windows task. It saves one snapshot per new client version after a successful connection.\r\n\r\n")
+        return Lang.T("启动与托盘\r\n在“启动与托盘”中选择开机自启、自启时直接进入托盘和最小化到托盘。点击 × 时可选保留在托盘或退出程序。勾选“记住我的选择，下次不再提示”后可随时改回“每次询问”。开机自启默认关闭，只在你登录 Windows 后启动 Guardian，不会自动连接 VPN。双击托盘图标或再次打开程序显示主窗口。右键托盘图标可完全退出。\r\n\r\n","Startup & tray\r\nChoose whether Guardian runs at Windows sign-in, starts in the tray or minimizes to the tray. When closing, choose Keep in tray or Exit Guardian. You can remember your choice and reset it to Ask every time in Startup & tray. Sign-in startup is off by default and never connects the VPN. Double-click the tray icon or reopen Guardian to return. Right-click the icon to exit.\r\n\r\n")
+        +Lang.T("保连\r\n最小化时仍可防止电脑空闲睡眠。退出时释放电源请求。无法阻止合盖、主动睡眠或 VPN 网关的会话超时。\r\n\r\n","Stay awake\r\nStay-awake mode continues while minimized. Exit to release the power request. This cannot prevent lid closure, explicit sleep or VPN timeouts.\r\n\r\n")
+        +Lang.T("正常时\r\n确认 VPN 能访问内网资源，再点“新建备份”。程序不会自动替换现有备份。备份仅限原 Windows 账户、电脑和相同版本的四个文件使用。可在“自动备份”中检查或启用升级后首次连接备份。\r\n\r\n","Backups\r\nAfter checking access to your internal resources, click Save backup. A snapshot is tied to your PC, Windows account and matching client files. Use Auto backup to check or enable the optional Windows task. It saves one snapshot per new client version after a successful connection.\r\n\r\n")
         +Lang.T("断开时\r\n先点“重新自检”，看网络事件与注册表明细。若有门户提示，可打开联网检测页。正常返回 Microsoft Connect Test 表示该页可达，不保证 VPN 可用。切勿在 HTTP 页面输入密码。\r\n\r\n","Connection trouble\r\nRun checks and review Events. Test connection opens a Microsoft connectivity page. Microsoft Connect Test only confirms that the page is reachable. Never enter a password over HTTP.\r\n\r\n")
         +Lang.T("恢复时\r\n选择正常备份，主动断开 VPN，关闭 Cisco 窗口，等待安装或升级完成。点“预览恢复”并核对所选项，授权后再次确认。操作后请重新打开客户端验证。“操作前”只允许撤回当次涉及且符合安全限制的值，可能重新引入故障。\r\n\r\n","Restore\r\nSelect a healthy backup. Disconnect in Cisco and wait for installations to finish. Preview the changes, select values, approve elevation and confirm. Test the connection again. Undo is limited to eligible values from that operation. It can reintroduce a fault.\r\n\r\n")
         +Lang.T("保护范围\r\n可写回 5 个安装与界面值、1 个 Agent 启动方式。其他 17 项只做比对。不修复整个服务、驱动或注册表权限，不保存登录凭据，不改组织的 VPN 策略。报告仅含归类后的事件与配置摘要。\r\n\r\n","Scope\r\nFive installation and UI values and the Agent start mode can be restored. The other 17 checks are read-only. This tool cannot rebuild services, drivers or permissions. It does not store credentials or change VPN policies.\r\n\r\n")
@@ -211,7 +225,7 @@ internal sealed partial class Dashboard:Surface {
     async Task Scan(){
         Busy(true);stamp.Text=Lang.T("正在自检…","Checking…");
         try{var result=await Task.Run(()=>Diagnosis.Scan());if(!IsDisposed)Populate(result);}
-        catch(Exception ex){if(!IsDisposed){stamp.Text=Lang.T("检查失败","Check failed");language.Enabled=true;UseWaitCursor=false;App.Error(ex);}}
+        catch(Exception ex){if(!IsDisposed){stamp.Text=Lang.T("检查失败","Check failed");scan.Enabled=language.Enabled=true;busy=false;UseWaitCursor=false;if(Visible)App.Error(ex);}}
     }
     internal void Populate(Diagnosis result){
         d=result;busy=true;box.Items.Clear();

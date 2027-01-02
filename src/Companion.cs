@@ -73,6 +73,7 @@ internal sealed partial class Dashboard {
         tray=new NotifyIcon{Icon=Icon,Text=App.Name,Visible=true};
         var menu=new ContextMenuStrip();
         menu.Items.Add(Lang.T("显示主窗口","Show dashboard"),null,ShowDashboard);
+        menu.Items.Add(WindowOptions.Title.Replace("&","&&"),null,(o,e)=>{ShowDashboard(o,e);SelectTab(OptionsPage);});
         menu.Items.Add(Lang.T("打开 Cisco 客户端","Open Cisco client"),null,OpenCisco);
         menu.Items.Add(new ToolStripSeparator());
         trayPause=new ToolStripMenuItem(Lang.T("暂停防睡眠","Pause stay-awake mode"),null,(o,e)=>TogglePause());
@@ -80,9 +81,8 @@ internal sealed partial class Dashboard {
         menu.Items.Add(trayPause);menu.Items.Add(trayBattery);
         menu.Items.Add(Lang.T("查看连接记录","View connection log"),null,(o,e)=>OpenLog(connectionLog));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(Lang.T("退出并释放电源请求","Exit and release power request"),null,(o,e)=>Close());
+        menu.Items.Add(Lang.T("退出并释放电源请求","Exit and release power request"),null,(o,e)=>QuitGuardian());
         tray.ContextMenuStrip=menu;tray.DoubleClick+=ShowDashboard;tray.BalloonTipClicked+=OpenCisco;
-        Resize+=(o,e)=>{if(!closing&&WindowState==FormWindowState.Minimized)Hide();};
         FormClosed+=(o,e)=>{
             closing=true;poll.Stop();poll.Dispose();
             if(held)SetThreadExecutionState(Continuous);
@@ -91,9 +91,14 @@ internal sealed partial class Dashboard {
         };
         poll=new Timer{Interval=5000};poll.Tick+=(o,e)=>Tick();poll.Start();Tick();
     }
-    void ShowDashboard(object sender,EventArgs e){
-        Show();WindowState=FormWindowState.Normal;Activate();
-        if(!busy)scan.PerformClick();
+    internal void ShowDashboard(object sender,EventArgs e){
+        if(closing||IsDisposed||!Enabled)return;
+        // Showing a minimized form can deliver another minimized Resize before
+        // Windows processes the restore. Do not hide it again during that transition.
+        restoringWindow=true;
+        try{Show();WindowState=FormWindowState.Normal;Activate();}
+        finally{restoringWindow=false;}
+        if(!busy&&tray!=null)scan.PerformClick();
     }
     void TogglePause(){paused=!paused;if(tray!=null)Tick();}
     void Tick(){

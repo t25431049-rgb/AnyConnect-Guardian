@@ -1,8 +1,8 @@
 ﻿# AnyConnect Guardian
 
-**Windows x64 · Cisco Secure Client 5.1 · English / 简体中文**
+**v3.1.0 · Windows x64 · Cisco Secure Client 5.1 · English / 简体中文**
 
-[Windows portable ZIP v3.0.0](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases/download/v3.0.0/AnyConnect-Guardian-v3.0.0-win-x64.zip) · [SHA-256](https://github.com/t25431049-rgb/AnyConnect-Guardian/blob/v3.0.0/dist/SHA256SUMS.txt) · [中文说明](README.zh-CN.md)
+[Startup and tray](#startup-and-tray) · [GitHub releases and downloads](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases) · [中文说明](README.zh-CN.md)
 
 **Keep AnyConnect Guardian handy and back up while your VPN works.** Connect with AnyConnect, check that you can reach your usual campus or work resources, then select **Save backup**. If your VPN suddenly stops working, run **Deep repair**. If you find settings you can restore, disconnect the VPN, select **One-click restore** and review the changes from your latest compatible backup before confirming.
 
@@ -53,9 +53,30 @@ Missing and disabled tasks stay that way. Guardian retries a busy task for about
 1. Extract the entire ZIP to a permanent folder. Open **AnyConnectGuardian.exe** as a standard user. The app is unsigned. If security software blocks it, stop and review the detection. Do not disable protection.
 2. Use **简体中文** or **English** in the header to switch languages. The app remembers the choice for your Windows account.
 3. Connect in Cisco. When you can reach your usual resources, press **Save backup**. A backup is local and encrypted for the current account.
-4. Minimize to keep the power request and disconnect notifications active in the system tray. Double-click the icon to reopen. Closing the window or choosing Exit releases the request.
+4. Open **Startup & tray** to choose how Guardian starts, minimizes and closes. Stay-awake mode and disconnect alerts continue in the tray.
 
 Windows can still lock or turn off the display. The toolkit prevents idle sleep only while the adapter has an address and AC power is available. Battery use is opt-in for the current session. No artificial traffic, automated sign-in or simulated input. It cannot override a gateway timeout or keep a sleeping computer connected.
+
+## Startup and tray
+
+**The first time you click ×, Guardian asks whether to keep running in the tray or exit.** By default, your choice applies just once. Check **Remember my choice and don’t ask again** before choosing a button to use that action next time, including after a restart. Press Esc or close the prompt to cancel without saving.
+
+![Close prompt with an optional checkbox to remember your choice](docs/close-en.png)
+
+Open **Startup & tray** from the dashboard or the tray icon’s right-click menu. Changes are saved automatically.
+
+| Setting | Default | How it works |
+| --- | --- | --- |
+| Start Guardian with Windows | Off | Launches Guardian when you sign in to your Windows account. It never signs in to the VPN or connects it for you. |
+| Start in the tray at sign-in | On when startup is enabled | Turn this off to open the dashboard at sign-in. Starting Guardian manually always shows the window. |
+| Minimize to the tray | On | Turn this off to keep the minimized window on the taskbar. **Hide to tray now** works independently. |
+| When closing | Ask every time | Choose **Keep in tray** or **Exit Guardian**. Select **Ask every time** to restore the prompt. |
+
+Double-click the tray icon or open Guardian again to return. To quit without a prompt, right-click the tray icon and choose **Exit and release power request**. This stops stay-awake mode and disconnect alerts. The separate automatic backup task keeps working.
+
+![Startup and tray settings with sample data](docs/settings-en.png)
+
+Enabling startup adds `AnyConnect Guardian.lnk` to your Windows Startup folder. Turning it off removes Guardian’s shortcut. Check **Settings → Apps → Startup** if Windows has disabled this entry. If you move the app and Guardian reports that another copy starts at sign-in, run the new copy and turn startup off and back on. Window preferences are stored in `%LOCALAPPDATA%\CampusVPNRescue\window.ini`.
 
 ## What to check
 
@@ -90,4 +111,4 @@ Windows x64, .NET Framework 4.8 and Windows PowerShell 5.1. No package downloads
 
 The build writes `build\AnyConnectGuardian.exe` and its `backup` folder. Migration tests use simulated task definitions. UI tests generate synthetic screenshots. Backup integration tests require a matching, connected client and use a temporary vault. Registry tests use a randomized HKCU test subtree and simulate service changes. They do not write to the Cisco installation. Live registry recovery and a real client upgrade are outside the test suite.
 
-v3.0.0 passed 74 isolated registry and repair checks, 66 simulated task migration checks, 12 temporary backup checks, 16 power states and bilingual UI tests. Run `.\build\Preview.exe --local` from the project root for sample screenshots and read-only local diagnostics. Tests did not damage a live Cisco installation, start or stop its service, or reinstall drivers.
+v3.1.0 passed 53 startup, tray and close dialog checks, 74 isolated registry and repair checks, 66 simulated task migration checks, 12 temporary backup checks, 16 power states and bilingual UI tests. Startup tests use a real Windows shortcut in a temporary folder and simulate sign-in without changing your startup entries or rebooting Windows. Run `.\build\Preview.exe --local` from the project root for sample screenshots and read-only local diagnostics.

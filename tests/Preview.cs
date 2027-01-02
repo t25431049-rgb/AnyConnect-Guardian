@@ -19,7 +19,7 @@ internal static class Preview {
         b.Created=t.AddMinutes(-6).ToUniversalTime();d.Backups.Add(b);
         return d;
     }
-    static void Capture(Form form,string path){
+    internal static void Capture(Form form,string path){
         form.Opacity=0;form.ShowInTaskbar=false;form.Show();Application.DoEvents();
         using(var bmp=new Bitmap(form.ClientSize.Width,form.ClientSize.Height)){
             using(var all=new Bitmap(form.Width,form.Height)){
@@ -33,6 +33,7 @@ internal static class Preview {
         }
     }
     [STAThread] static int Main(string[] args){
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         Console.OutputEncoding=Encoding.UTF8;
         for(int m=0;m<16;m++)Config.Need(Dashboard.Want((m&1)!=0,(m&2)!=0,(m&4)!=0,(m&8)!=0)==(m==3||m==5||m==7),"power matrix");
@@ -54,7 +55,13 @@ internal static class Preview {
                     Capture(tools,en?"docs/deep-en":"docs/deep-zh");
                     tools.smart.PerformClick();Config.Need(tools.Next==NextAction.Smart,"deep repair action");
                 }
-                for(int i=1;i<=3;i++){ui.SelectTab(i);Application.DoEvents();}
+                for(int i=1;i<=Dashboard.OptionsPage;i++){ui.SelectTab(i);Application.DoEvents();}
+                Config.Need(ui.closeChoice.SelectedIndex==0&&!ui.launchOnLogin.Checked&&!ui.loginInTray.Enabled&&ui.minimizeToTray.Checked,"window defaults");
+                Capture(ui,en?"docs/settings-en":"docs/settings-zh");
+                using(var prompt=new CloseChoiceDialog()){
+                    Config.Need(!prompt.remember.Checked,"remember is opt-in");
+                    Capture(prompt,en?"docs/close-en":"docs/close-zh");
+                }
                 if(en)Config.Need(!System.Text.RegularExpressions.Regex.IsMatch(d.Report(new Plan(d.State,d.Backups[0])),@"[\u4e00-\u9fff]"),"mixed report");
                 d.State.Address=false;d.State.Offline=true;d.State.Values[0]="D:0";
                 var p=new Plan(d.State,d.Backups[0]);
@@ -63,6 +70,11 @@ internal static class Preview {
                     Config.Need(picker.Mask==1,"picker");
                 }
             }
+        }
+        try{WindowTests.Run();}
+        catch(Exception error){
+            for(var e=error;e!=null;e=e.InnerException)Console.Error.WriteLine(e.GetType().Name+" "+e.Message);
+            return 1;
         }
         string previous=Vault.Folder;
         string temp=Path.Combine(Path.GetTempPath(),"AnyConnectGuardian-ui-"+Guid.NewGuid().ToString("N"));
@@ -91,7 +103,7 @@ internal static class Preview {
             Console.WriteLine("readable: "+(d.State.Block=="")+" / "+d.State.AdapterText);
             Console.WriteLine("report contains Han characters: "+System.Text.RegularExpressions.Regex.IsMatch(d.Report(new Plan(d.State,d.Backups.FirstOrDefault())),@"[\u4e00-\u9fff]"));
         }
-        Console.WriteLine("PASS • 16 power states, two dashboards, four tabs and restore previews.");
+        Console.WriteLine("PASS • 16 power states, two dashboards, five tabs, close dialogs and restore previews.");
         return 0;
     }
 }
