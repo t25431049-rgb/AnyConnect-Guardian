@@ -1,8 +1,10 @@
-﻿# AnyConnect Guardian
+# AnyConnect Guardian
 
-**v3.1.0 · Windows x64 · Cisco Secure Client 5.1 · English / 简体中文**
+**English** | [简体中文](README.zh-CN.md)
 
-[Startup and tray](#startup-and-tray) · [GitHub releases and downloads](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases) · [中文说明](README.zh-CN.md)
+**v3.1.0 · Windows x64 · Cisco Secure Client 5.1 · Bilingual interface**
+
+[Startup and tray](#startup-and-tray) · [GitHub releases and downloads](https://github.com/t25431049-rgb/AnyConnect-Guardian/releases)
 
 **Keep AnyConnect Guardian handy and back up while your VPN works.** Connect with AnyConnect, check that you can reach your usual campus or work resources, then select **Save backup**. If your VPN suddenly stops working, run **Deep repair**. If you find settings you can restore, disconnect the VPN, select **One-click restore** and review the changes from your latest compatible backup before confirming.
 
@@ -51,7 +53,7 @@ Missing and disabled tasks stay that way. Guardian retries a busy task for about
 ## First run
 
 1. Extract the entire ZIP to a permanent folder. Open **AnyConnectGuardian.exe** as a standard user. The app is unsigned. If security software blocks it, stop and review the detection. Do not disable protection.
-2. Use **简体中文** or **English** in the header to switch languages. The app remembers the choice for your Windows account.
+2. Use the Simplified Chinese or English language button in the header to switch languages. The app remembers the choice for your Windows account.
 3. Connect in Cisco. When you can reach your usual resources, press **Save backup**. A backup is local and encrypted for the current account.
 4. Open **Startup & tray** to choose how Guardian starts, minimizes and closes. Stay-awake mode and disconnect alerts continue in the tray.
 
